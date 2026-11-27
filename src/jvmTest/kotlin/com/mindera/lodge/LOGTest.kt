@@ -62,54 +62,39 @@ class LOGTest {
     }
 
     @Test
-    fun logRightAfterAddIsDelivered() {
-        val received = CountDownLatch(1)
-        LOG.add(TestAppender("verbose", VERBOSE) { received.countDown() })
+    fun logQueuedBeforeRemoveIsStillDelivered() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
 
-        LOG.v("tag", "message")
+        LOG.i("tag", "message")
+        LOG.remove("removed")
+        LOG.flush()
 
-        assertTrue(received.await(5, SECONDS))
-        LOG.remove("verbose")
+        assertTrue(logged)
     }
 
     @Test
-    fun removedAppenderNoLongerKeepsItsLevelOpen() {
-        val received = CountDownLatch(1)
-        var built = false
-        LOG.add(TestAppender("verbose", VERBOSE) {})
-        LOG.add(TestAppender("errors", ERROR) { received.countDown() })
-        LOG.remove("verbose")
+    fun removedAppenderStopsReceivingLogs() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
+        LOG.remove("removed")
 
-        LOG.v("tag") {
-            built = true
-            "message"
-        }
-        LOG.e("tag", "done")
+        LOG.i("tag", "message")
+        LOG.flush()
 
-        assertTrue(received.await(5, SECONDS))
-        assertFalse(built)
-        LOG.remove("errors")
+        assertFalse(logged)
     }
 
     @Test
-    fun discardedDuplicateDoesNotKeepItsLevelOpen() {
-        val received = CountDownLatch(1)
-        var built = false
-        LOG.add(TestAppender("errors", ERROR) { received.countDown() })
-        LOG.add(TestAppender("errors", VERBOSE) {})
-        LOG.e("tag", "flush")
-        assertTrue(received.await(5, SECONDS))
+    fun appenderWithARegisteredIdIsDiscarded() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("duplicate", ERROR) {})
+        LOG.add(TestAppender("duplicate", VERBOSE) { logged = true })
 
-        val done = CountDownLatch(1)
-        LOG.add(TestAppender("done", ERROR) { done.countDown() })
-        LOG.v("tag") {
-            built = true
-            "message"
-        }
-        LOG.e("tag", "done")
+        LOG.i("tag", "message")
+        LOG.flush()
 
-        assertTrue(done.await(5, SECONDS))
-        assertFalse(built)
-        LOG.remove(setOf("errors", "done"))
+        assertFalse(logged)
+        LOG.remove("duplicate")
     }
 }

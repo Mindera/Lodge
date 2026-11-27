@@ -23,20 +23,10 @@ import kotlinx.coroutines.launch
 object LOG {
 
     /**
-     * Registered appenders, each with the [Appender.minLogLevel] it was added with.
-     * Only accessed from the worker coroutine.
+     * Registered appenders. The list is replaced as a whole on every change, so [log] can
+     * read it from any thread and drop a message there when no appender would accept it.
      */
-    private val appenders: MutableMap<Appender, SEVERITY> = mutableMapOf()
-
-    /**
-     * How many appenders accept each severity, packed as one [LEVEL_BITS]-bit counter per
-     * [SEVERITY]. It lets [log] drop a message on the calling thread when nothing would accept it.
-     *
-     * A counter goes up as soon as [add] is called and only comes down on the worker, once the
-     * appender is really gone. So it can overcount for a moment, but it never hides a level
-     * that an appender, registered or still queued, is waiting for.
-     */
-    private val accepted = MutableStateFlow(0L)
+    private val appenders = MutableStateFlow(emptyList<Appender>())
 
     /**
      * Work queue
@@ -71,18 +61,21 @@ object LOG {
      * @param appenders Log appenders to enable
      */
     fun add(appenders: List<Appender>) {
-        val candidates = appenders.map { it to it.minLogLevel }
-        val counters = candidates.sumOf { (_, level) -> level.counter }
-        accepted.update { it + counters }
-        tasks.trySend {
-            candidates.forEach { (candidate, level) ->
-                if (this.appenders.keys.none { it.loggerId == candidate.loggerId }) {
-                    this.appenders[candidate] = level
+        val discarded = mutableListOf<Appender>()
+        this.appenders.update { registered ->
+            discarded.clear()
+            val updated = registered.toMutableList()
+            appenders.forEach { candidate ->
+                if (updated.none { it.loggerId == candidate.loggerId }) {
+                    updated.add(candidate)
                 } else {
-                    accepted.update { it - level.counter }
-                    log("LOG", WARN, null) { "Appender '${candidate.loggerId}' discarded: an appender with that id is already registered." }
+                    discarded.add(candidate)
                 }
             }
+            updated
+        }
+        discarded.forEach { candidate ->
+            log("LOG", WARN, null) { "Appender '${candidate.loggerId}' discarded: an appender with that id is already registered." }
         }
     }
 
@@ -92,7 +85,7 @@ object LOG {
      * @param id Log id of the loggers to be removed
      */
     fun remove(id: String) {
-        tasks.trySend { removeIf { id == it.loggerId } }
+        remove(setOf(id))
     }
 
     /**
@@ -101,21 +94,11 @@ object LOG {
      * @param ids Log ids of each of the loggers enabled by the order sent
      */
     fun remove(ids: Set<String>) {
-        tasks.trySend { removeIf { ids.contains(it.loggerId) } }
-    }
-
-    private inline fun removeIf(predicate: (Appender) -> Boolean) {
-        val entries = appenders.entries.iterator()
-        for ((appender, level) in entries) {
-            if (predicate(appender)) {
-                entries.remove()
-                accepted.update { it - level.counter }
-            }
-        }
+        appenders.update { registered -> registered.filterNot { ids.contains(it.loggerId) } }
     }
 
     /**
-     * Suspends until every log, add and remove queued before this call has been processed.
+     * Suspends until every log queued before this call has been processed.
      * Call it before the process is expected to end, so queued logs are not lost.
      */
     suspend fun flush() {
@@ -382,10 +365,11 @@ object LOG {
         t: Throwable?,
         message: () -> String,
     ) {
-        if (accepted.value and severity.acceptedMask == 0L) return
+        val registered = appenders.value
+        if (registered.none { it.minLogLevel <= severity }) return
         val originalThread = threadName
         tasks.trySend {
-            val eligible = appenders.filterValues { it <= severity }.keys
+            val eligible = registered.filter { it.minLogLevel <= severity }
             if (eligible.isNotEmpty()) {
                 val log = "[T#$originalThread] | ${message()}"
                 eligible.forEach {
@@ -394,21 +378,6 @@ object LOG {
             }
         }
     }
-
-    /**
-     * One appender in this severity's counter of [accepted].
-     */
-    private val SEVERITY.counter: Long get() = 1L shl (ordinal * LEVEL_BITS)
-
-    /**
-     * Covers the counters of every appender level that accepts this severity: its own and all below.
-     */
-    private val SEVERITY.acceptedMask: Long get() = (1L shl ((ordinal + 1) * LEVEL_BITS)) - 1
-
-    /**
-     * Width of each counter in [accepted]: room for 1023 appenders per level.
-     */
-    private const val LEVEL_BITS = 10
 
     enum class SEVERITY {
         VERBOSE,
