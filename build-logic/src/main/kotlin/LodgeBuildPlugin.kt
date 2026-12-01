@@ -33,7 +33,9 @@ class LodgeBuildPlugin : Plugin<Project> {
             iosArm64()
             iosSimulatorArm64()
             targets.withType(KotlinNativeTarget::class.java).configureEach {
-                compilations.getByName("main").cinterops.create("oslog")
+                compilations.getByName("main").cinterops.create("oslog") {
+                    if (this@configureEach.name == "iosArm64") compilerOpts("-D__is_target_environment(x)=0")
+                }
                 binaries.framework {
                     baseName = "Lodge"
                     isStatic = true
