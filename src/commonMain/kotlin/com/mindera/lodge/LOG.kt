@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers.Default
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 /**
@@ -21,9 +24,10 @@ import kotlinx.coroutines.launch
 object LOG {
 
     /**
-     * Registered appenders. Only accessed from the worker coroutine.
+     * Registered appenders. The list is replaced as a whole on every change, so [log] can
+     * read it from any thread and drop a message there when no appender would accept it.
      */
-    private val appenders: MutableSet<Appender> = mutableSetOf()
+    private val appenders = MutableStateFlow(emptyList<Appender>())
 
     /**
      * Work queue
@@ -58,14 +62,9 @@ object LOG {
      * @param appenders Log appenders to enable
      */
     fun add(appenders: List<Appender>) {
-        tasks.trySend {
-            appenders.forEach { candidate ->
-                if (this.appenders.none { it.loggerId == candidate.loggerId }) {
-                    this.appenders.add(candidate)
-                } else {
-                    log("LOG", WARN, null) { "Appender '${candidate.loggerId}' discarded: an appender with that id is already registered." }
-                }
-            }
+        val registered = this.appenders.updateAndGet { (it + appenders).distinctBy(Appender::loggerId) }
+        appenders.filterNot { it in registered }.forEach { discarded ->
+            log("LOG", WARN, null) { "Appender '${discarded.loggerId}' discarded: an appender with that id is already registered." }
         }
     }
 
@@ -75,7 +74,7 @@ object LOG {
      * @param id Log id of the loggers to be removed
      */
     fun remove(id: String) {
-        tasks.trySend { appenders.removeAll { id == it.loggerId } }
+        remove(setOf(id))
     }
 
     /**
@@ -84,11 +83,11 @@ object LOG {
      * @param ids Log ids of each of the loggers enabled by the order sent
      */
     fun remove(ids: Set<String>) {
-        tasks.trySend { appenders.removeAll { ids.contains(it.loggerId) } }
+        appenders.update { registered -> registered.filterNot { ids.contains(it.loggerId) } }
     }
 
     /**
-     * Suspends until every log, add and remove queued before this call has been processed.
+     * Suspends until every log queued before this call has been processed.
      * Call it before the process is expected to end, so queued logs are not lost.
      */
     suspend fun flush() {
@@ -355,9 +354,12 @@ object LOG {
         t: Throwable?,
         message: () -> String,
     ) {
+        val registered = appenders.value
+        // Checked without building a list, so a filtered-out log allocates nothing.
+        if (registered.none { it.accepts(severity) }) return
         val originalThread = threadName
         tasks.trySend {
-            val eligible = appenders.filter { it.minLogLevel <= severity }
+            val eligible = registered.filter { it.accepts(severity) }
             if (eligible.isNotEmpty()) {
                 val log = "[T#$originalThread] | ${message()}"
                 eligible.forEach {
@@ -366,6 +368,8 @@ object LOG {
             }
         }
     }
+
+    private fun Appender.accepts(severity: SEVERITY) = minLogLevel <= severity
 
     enum class SEVERITY {
         VERBOSE,

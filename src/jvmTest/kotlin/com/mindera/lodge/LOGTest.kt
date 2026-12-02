@@ -60,4 +60,41 @@ class LOGTest {
         assertTrue(logged)
         LOG.remove("flush")
     }
+
+    @Test
+    fun logQueuedBeforeRemoveIsStillDelivered() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
+
+        LOG.i("tag", "message")
+        LOG.remove("removed")
+        LOG.flush()
+
+        assertTrue(logged)
+    }
+
+    @Test
+    fun removedAppenderStopsReceivingLogs() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
+        LOG.remove("removed")
+
+        LOG.i("tag", "message")
+        LOG.flush()
+
+        assertFalse(logged)
+    }
+
+    @Test
+    fun appenderWithARegisteredIdIsDiscarded() = runBlocking {
+        var logged = false
+        LOG.add(TestAppender("duplicate", ERROR) {})
+        LOG.add(TestAppender("duplicate", VERBOSE) { logged = true })
+
+        LOG.i("tag", "message")
+        LOG.flush()
+
+        assertFalse(logged)
+        LOG.remove("duplicate")
+    }
 }
