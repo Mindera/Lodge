@@ -14,6 +14,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 /**
@@ -61,21 +62,9 @@ object LOG {
      * @param appenders Log appenders to enable
      */
     fun add(appenders: List<Appender>) {
-        val discarded = mutableListOf<Appender>()
-        this.appenders.update { registered ->
-            discarded.clear()
-            val updated = registered.toMutableList()
-            appenders.forEach { candidate ->
-                if (updated.none { it.loggerId == candidate.loggerId }) {
-                    updated.add(candidate)
-                } else {
-                    discarded.add(candidate)
-                }
-            }
-            updated
-        }
-        discarded.forEach { candidate ->
-            log("LOG", WARN, null) { "Appender '${candidate.loggerId}' discarded: an appender with that id is already registered." }
+        val registered = this.appenders.updateAndGet { (it + appenders).distinctBy(Appender::loggerId) }
+        appenders.filterNot { it in registered }.forEach { discarded ->
+            log("LOG", WARN, null) { "Appender '${discarded.loggerId}' discarded: an appender with that id is already registered." }
         }
     }
 
@@ -366,10 +355,11 @@ object LOG {
         message: () -> String,
     ) {
         val registered = appenders.value
-        if (registered.none { it.minLogLevel <= severity }) return
+        // Checked without building a list, so a filtered-out log allocates nothing.
+        if (registered.none { it.accepts(severity) }) return
         val originalThread = threadName
         tasks.trySend {
-            val eligible = registered.filter { it.minLogLevel <= severity }
+            val eligible = registered.filter { it.accepts(severity) }
             if (eligible.isNotEmpty()) {
                 val log = "[T#$originalThread] | ${message()}"
                 eligible.forEach {
@@ -378,6 +368,8 @@ object LOG {
             }
         }
     }
+
+    private fun Appender.accepts(severity: SEVERITY) = minLogLevel <= severity
 
     enum class SEVERITY {
         VERBOSE,
