@@ -48,16 +48,16 @@ class LOGTest {
     @AfterTest
     fun tearDown() = runBlocking {
         LOG.remove(registered)
-        LOG.flush()
+        LOG.awaitIdle()
     }
 
     @Test
-    fun flushWaitsForQueuedLogs() = runBlocking {
-        val appender = RecordingAppender("flush")
+    fun awaitIdleWaitsForQueuedLogs() = runBlocking {
+        val appender = RecordingAppender("idle")
         register(appender)
 
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("message"), appender.messages)
     }
@@ -95,7 +95,7 @@ class LOGTest {
         )
 
         calls.forEach { (_, call) -> call() }
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(calls.map { (expected, _) -> expected }, appender.entries)
     }
@@ -111,7 +111,7 @@ class LOGTest {
         LOG.w("tag", "warn")
         LOG.e("tag", "error")
         LOG.wtf("tag", "fatal")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf(WARN, ERROR, FATAL), appender.entries.map { it.severity })
     }
@@ -125,7 +125,7 @@ class LOGTest {
             built = true
             "message"
         }
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertFalse(built)
     }
@@ -141,7 +141,7 @@ class LOGTest {
             builds++
             "message"
         }
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(1, builds)
         assertEquals(listOf("message"), first.messages)
@@ -154,7 +154,7 @@ class LOGTest {
         register(appender)
 
         repeat(100) { LOG.i("tag", "$it") }
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals((0 until 100).map { "$it" }, appender.messages)
     }
@@ -165,7 +165,7 @@ class LOGTest {
         register(appender)
 
         thread(name = "caller-thread") { LOG.i("tag", "message") }.join()
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("[T#caller-thread]"), appender.prefixes)
     }
@@ -181,7 +181,7 @@ class LOGTest {
         register(failing, next)
 
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("message"), next.messages)
     }
@@ -193,7 +193,7 @@ class LOGTest {
 
         LOG.i("tag") { error("boom") }
         LOG.i("tag", "after")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("after"), appender.messages)
     }
@@ -205,7 +205,7 @@ class LOGTest {
         register(original, duplicate)
 
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         val (warnings, logs) = original.entries.partition { it.tag == "LOG" }
         val warning = warnings.single()
@@ -223,7 +223,7 @@ class LOGTest {
 
         LOG.add(listOf(first, second))
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("message"), first.messages)
         assertEquals(listOf("message"), second.messages)
@@ -237,7 +237,7 @@ class LOGTest {
 
         LOG.remove("removed")
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(emptyList(), removed.messages)
         assertEquals(listOf("message"), kept.messages)
@@ -252,7 +252,7 @@ class LOGTest {
 
         LOG.remove(setOf("ids-first", "ids-second"))
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(emptyList(), first.messages)
         assertEquals(emptyList(), second.messages)
@@ -268,7 +268,7 @@ class LOGTest {
         register(second)
 
         LOG.i("tag", "message")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(emptyList(), first.messages)
         assertEquals(listOf("message"), second.messages)
@@ -281,20 +281,20 @@ class LOGTest {
 
         LOG.i("tag", "message")
         LOG.remove("removed-later")
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertEquals(listOf("message"), appender.messages)
     }
 
     @Test
-    fun flushWaitsForTheDuplicateAppenderWarning() = runBlocking {
+    fun awaitIdleWaitsForTheDuplicateAppenderWarning() = runBlocking {
         val warnings = Collections.synchronizedList(mutableListOf<String>())
         register(object : Appender {
             override val loggerId = "warned"
             override val minLogLevel = VERBOSE
             override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
                 // Both are slow: the first keeps the queue busy, so anything add() leaves for the queue runs
-                // after flush() is queued, and the second stops a warning flush() didn't wait for from still
+                // after awaitIdle() is queued, and the second stops a warning awaitIdle() didn't wait for from still
                 // arriving before the assertion.
                 if (tag == "slow" || tag == "LOG") Thread.sleep(100)
                 if (tag == "LOG") warnings += log
@@ -303,7 +303,7 @@ class LOGTest {
         LOG.i("slow", "message")
         register(RecordingAppender("warned"))
 
-        LOG.flush()
+        LOG.awaitIdle()
 
         assertTrue(warnings.single().contains("'warned'"), "$warnings")
     }
