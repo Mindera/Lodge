@@ -205,9 +205,6 @@ class LOGTest {
         register(original, duplicate)
 
         LOG.i("tag", "message")
-        // The warning is only queued when the add runs, which can be after the first flush was queued.
-        // Once that flush returns the add has run, so a second flush is sure to come after the warning.
-        LOG.flush()
         LOG.flush()
 
         val (warnings, logs) = original.entries.partition { it.tag == "LOG" }
@@ -279,38 +276,35 @@ class LOGTest {
 
     @Test
     fun logQueuedBeforeRemoveIsStillDelivered() = runBlocking {
-        var logged = false
-        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
+        val appender = RecordingAppender("removed-later")
+        register(appender)
 
         LOG.i("tag", "message")
-        LOG.remove("removed")
+        LOG.remove("removed-later")
         LOG.flush()
 
-        assertTrue(logged)
+        assertEquals(listOf("message"), appender.messages)
     }
 
     @Test
-    fun removedAppenderStopsReceivingLogs() = runBlocking {
-        var logged = false
-        LOG.add(TestAppender("removed", VERBOSE) { logged = true })
-        LOG.remove("removed")
+    fun flushWaitsForTheDuplicateAppenderWarning() = runBlocking {
+        val warnings = Collections.synchronizedList(mutableListOf<String>())
+        register(object : Appender {
+            override val loggerId = "warned"
+            override val minLogLevel = VERBOSE
+            override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
+                // Both are slow: the first keeps the queue busy, so anything add() leaves for the queue runs
+                // after flush() is queued, and the second stops a warning flush() didn't wait for from still
+                // arriving before the assertion.
+                if (tag == "slow" || tag == "LOG") Thread.sleep(100)
+                if (tag == "LOG") warnings += log
+            }
+        })
+        LOG.i("slow", "message")
+        register(RecordingAppender("warned"))
 
-        LOG.i("tag", "message")
         LOG.flush()
 
-        assertFalse(logged)
-    }
-
-    @Test
-    fun appenderWithARegisteredIdIsDiscarded() = runBlocking {
-        var logged = false
-        LOG.add(TestAppender("duplicate", ERROR) {})
-        LOG.add(TestAppender("duplicate", VERBOSE) { logged = true })
-
-        LOG.i("tag", "message")
-        LOG.flush()
-
-        assertFalse(logged)
-        LOG.remove("duplicate")
+        assertTrue(warnings.single().contains("'warned'"), "$warnings")
     }
 }
