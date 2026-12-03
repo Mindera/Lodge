@@ -1,9 +1,20 @@
 # Lodge
-A simple, lightweight, strait to the point logging library for Kotlin Multiplatform Mobile.
+A simple, lightweight, straight to the point logging library for Kotlin Multiplatform.
 
 [![Pure Kotlin](https://img.shields.io/badge/100%25-kotlin-blue.svg)](https://kotlinlang.org/)
 
-Out of the box, the library provides platform-specific loggers for Logcat, NSLog and OSLog, but its easy to extend and configure more.
+Out of the box, the library provides platform-specific loggers for Logcat, NSLog, OSLog and the JavaScript console, but it's easy to extend and configure more.
+
+## Platforms
+---
+
+| Platform | Targets | Appenders |
+|---|---|---|
+| All | | `PrintAppender`, `ColorPrintAppender` |
+| Android | `android` | `LogcatAppender` |
+| JVM | `jvm` | |
+| Apple | iOS, macOS, tvOS and watchOS | `OSAppender`, `NSAppender` |
+| Web | `js`, `wasmJs` (browser and Node.js) | `ConsoleAppender` |
 
 ## Usage
 ---

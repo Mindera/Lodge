@@ -26,8 +26,23 @@ kotlin {
         val appleMain = create("appleMain") {
             dependsOn(commonMain.get())
         }
-        matching { it.name in setOf("iosX64Main", "iosArm64Main", "iosSimulatorArm64Main") }.configureEach {
+        val applePlatforms = listOf("ios", "macos", "tvos", "watchos")
+        matching { set -> set.name.endsWith("Main") && applePlatforms.any { set.name.startsWith(it) } }.configureEach {
             dependsOn(appleMain)
+        }
+
+        // Shared by the JS and Wasm targets, which both log to the JavaScript console.
+        val webMain = create("webMain") {
+            dependsOn(commonMain.get())
+        }
+        val webTest = create("webTest") {
+            dependsOn(commonTest.get())
+        }
+        matching { it.name == "jsMain" || it.name == "wasmJsMain" }.configureEach {
+            dependsOn(webMain)
+        }
+        matching { it.name == "jsTest" || it.name == "wasmJsTest" }.configureEach {
+            dependsOn(webTest)
         }
 
         commonTest {

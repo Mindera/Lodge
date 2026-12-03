@@ -7,6 +7,7 @@ import org.gradle.api.publish.PublishingExtension
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
 
 /**
  * Default Lodge build convention, used when Lodge is built on its own.
@@ -29,14 +30,36 @@ class LodgeBuildPlugin : Plugin<Project> {
             jvm {
                 compilations.all { kotlinOptions.jvmTarget = "1.8" }
             }
-            iosX64()
-            iosArm64()
-            iosSimulatorArm64()
+            // Tests run on Node.js only: browser tests need Chrome, and the console code they would cover is the same.
+            js {
+                browser { testTask { enabled = false } }
+                nodejs()
+            }
+            @OptIn(ExperimentalWasmDsl::class)
+            wasmJs {
+                browser { testTask { enabled = false } }
+                nodejs()
+            }
+            val ios = listOf(iosX64(), iosArm64(), iosSimulatorArm64())
+            macosX64()
+            macosArm64()
+            tvosX64()
+            tvosArm64()
+            tvosSimulatorArm64()
+            watchosX64()
+            watchosArm32()
+            watchosArm64()
+            watchosSimulatorArm64()
+            watchosDeviceArm64()
+            // Every native target is an Apple one, and they all log through os_log.
             targets.withType(KotlinNativeTarget::class.java).configureEach {
                 compilations.getByName("main").cinterops.create("oslog") {
                     if (this@configureEach.name == "iosArm64") compilerOpts("-D__is_target_environment(x)=0")
                 }
-                binaries.framework {
+            }
+            // The XCFramework stays an iOS-only test artifact.
+            ios.forEach {
+                it.binaries.framework {
                     baseName = "Lodge"
                     isStatic = true
                 }
