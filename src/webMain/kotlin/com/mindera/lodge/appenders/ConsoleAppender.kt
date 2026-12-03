@@ -9,6 +9,7 @@ import com.mindera.lodge.LOG.SEVERITY.INFO
 import com.mindera.lodge.LOG.SEVERITY.VERBOSE
 import com.mindera.lodge.LOG.SEVERITY.WARN
 import com.mindera.lodge.extensions.initial
+import com.mindera.lodge.extensions.withStackTrace
 
 /**
  * Log appender for the JavaScript console, in browsers and Node.js.
@@ -37,8 +38,7 @@ class ConsoleAppender internal constructor(
     override val minLogLevel: SEVERITY = level
 
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
-        val text = t?.let { "$log\n${it.stackTraceToString()}" } ?: log
-        write(severity.toConsoleLevel(), "${severity.initial} | $tag: $text")
+        write(severity.toConsoleLevel(), "${severity.initial} | $tag: ${log.withStackTrace(t)}")
     }
 
     private fun SEVERITY.toConsoleLevel(): ConsoleLevel = when (this) {
@@ -49,6 +49,14 @@ class ConsoleAppender internal constructor(
     }
 }
 
-internal enum class ConsoleLevel { DEBUG, INFO, WARN, ERROR }
+/**
+ * A console level, named by the console method that writes it.
+ */
+internal enum class ConsoleLevel(val method: String) {
+    DEBUG("debug"),
+    INFO("info"),
+    WARN("warn"),
+    ERROR("error"),
+}
 
 internal expect fun writeToConsole(level: ConsoleLevel, message: String)

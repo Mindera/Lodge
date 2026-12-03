@@ -51,8 +51,8 @@ class LodgeBuildPlugin : Plugin<Project> {
             watchosArm64()
             watchosSimulatorArm64()
             watchosDeviceArm64()
-            // Every native target is an Apple one, and they all log through os_log.
-            targets.withType(KotlinNativeTarget::class.java).configureEach {
+            // Apple targets log through os_log.
+            targets.withType(KotlinNativeTarget::class.java).matching { it.konanTarget.family.isAppleFamily }.configureEach {
                 compilations.getByName("main").cinterops.create("oslog") {
                     if (this@configureEach.name == "iosArm64") compilerOpts("-D__is_target_environment(x)=0")
                 }

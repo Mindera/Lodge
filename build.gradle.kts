@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
+
 plugins {
     // Resolved by the owning build: build-logic when standalone, the host build's pluginManagement when embedded.
     alias(libs.plugins.lodge.build)
@@ -23,32 +26,30 @@ kotlin {
             dependsOn(commonJvm)
         }
 
-        val appleMain = create("appleMain") {
-            dependsOn(commonMain.get())
-        }
-        val applePlatforms = listOf("ios", "macos", "tvos", "watchos")
-        matching { set -> set.name.endsWith("Main") && applePlatforms.any { set.name.startsWith(it) } }.configureEach {
-            dependsOn(appleMain)
-        }
-
-        // Shared by the JS and Wasm targets, which both log to the JavaScript console.
-        val webMain = create("webMain") {
-            dependsOn(commonMain.get())
-        }
-        val webTest = create("webTest") {
-            dependsOn(commonTest.get())
-        }
-        matching { it.name == "jsMain" || it.name == "wasmJsMain" }.configureEach {
-            dependsOn(webMain)
-        }
-        matching { it.name == "jsTest" || it.name == "wasmJsTest" }.configureEach {
-            dependsOn(webTest)
-        }
-
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
             }
         }
+    }
+
+    // Wired by target type, so any Apple or web target the build convention declares picks these up.
+    val appleMain = sourceSets.create("appleMain") {
+        dependsOn(sourceSets.commonMain.get())
+    }
+    targets.withType<KotlinNativeTarget>().matching { it.konanTarget.family.isAppleFamily }.configureEach {
+        compilations.getByName("main").defaultSourceSet.dependsOn(appleMain)
+    }
+
+    // Shared by the JS and Wasm targets, which both log to the JavaScript console.
+    val webMain = sourceSets.create("webMain") {
+        dependsOn(sourceSets.commonMain.get())
+    }
+    val webTest = sourceSets.create("webTest") {
+        dependsOn(sourceSets.commonTest.get())
+    }
+    targets.withType<KotlinJsIrTarget>().configureEach {
+        compilations.getByName("main").defaultSourceSet.dependsOn(webMain)
+        compilations.getByName("test").defaultSourceSet.dependsOn(webTest)
     }
 }

@@ -66,6 +66,8 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          # A dependency bump still reuses the toolchain, which only changes with the Kotlin version.
+          restore-keys: konan-${{ runner.os }}-
       # Tests run on the arm64 targets; the rest are compiled only.
       - name: Compile and test
         run: >-

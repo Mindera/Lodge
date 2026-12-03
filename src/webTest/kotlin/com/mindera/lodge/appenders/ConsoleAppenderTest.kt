@@ -18,10 +18,10 @@ class ConsoleAppenderTest {
 
     @Test
     fun constructors() {
-        assertEquals("ConsoleAppender" to VERBOSE, ConsoleAppender().let { it.loggerId to it.minLogLevel })
-        assertEquals("custom" to VERBOSE, ConsoleAppender("custom").let { it.loggerId to it.minLogLevel })
-        assertEquals("ConsoleAppender" to WARN, ConsoleAppender(WARN).let { it.loggerId to it.minLogLevel })
-        assertEquals("custom" to WARN, ConsoleAppender("custom", WARN).let { it.loggerId to it.minLogLevel })
+        assertIdAndLevel("ConsoleAppender", VERBOSE, ConsoleAppender())
+        assertIdAndLevel("custom", VERBOSE, ConsoleAppender("custom"))
+        assertIdAndLevel("ConsoleAppender", WARN, ConsoleAppender(WARN))
+        assertIdAndLevel("custom", WARN, ConsoleAppender("custom", WARN))
     }
 
     @Test
