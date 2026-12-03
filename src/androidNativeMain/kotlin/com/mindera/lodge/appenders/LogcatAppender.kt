@@ -23,7 +23,8 @@ import platform.android.__android_log_write
 
 /**
  * Log appender for Logcat, through the NDK. It takes the same parameters as the Android `LogcatAppender`,
- * but splits lines at a lower length by default, because the NDK documents a 1023-byte limit per entry.
+ * but splits lines at a lower length by default: the NDK documents that entries may be truncated at 1023 bytes.
+ * The length counts characters, so text with many multi-byte characters can still go past that limit.
  */
 class LogcatAppender(
     id: String = "LogcatAppender",

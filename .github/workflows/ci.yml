@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   # JVM, Android, web, Linux and Android Native targets build on Linux, which is faster and cheaper than macOS.
-  # Android Native tests need a device, so they're compiled only.
+  # Android Native tests need an Android device or emulator, so they're compiled only.
   linux:
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -3,7 +3,7 @@ package com.mindera.lodge
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.posix.gettid
 
-// Threads here have no portable name, so the kernel thread id stands in for one.
+// The kernel thread id, which logcat also shows, stands in for a thread name.
 @OptIn(ExperimentalForeignApi::class)
 internal actual val threadName: String
     get() = gettid().toString()
