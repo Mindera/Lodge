@@ -87,7 +87,6 @@ LOG.shared.d(tag: "MyTag", message: { "Built only when an appender accepts it" }
 
 Before you try it:
 
-- **Logs are written asynchronously.** Anything still queued when the process exits is lost, which can affect unit tests and short-lived extensions. Call `try await LOG.shared.flush()` before the process ends to wait for them.
 - **It includes its own Kotlin runtime.** If your app already uses a KMP framework, add Lodge to that shared module rather than using this XCFramework.
 
 ## Building

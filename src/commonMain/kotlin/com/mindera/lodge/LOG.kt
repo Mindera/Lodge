@@ -9,7 +9,6 @@ import com.mindera.lodge.LOG.SEVERITY.WARN
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.Default
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,17 +33,14 @@ object LOG {
      */
     private val tasks = Channel<() -> Unit>(UNLIMITED)
 
-    /**
-     * A dedicated coroutine that pulls lambdas out of `tasks` and executes
-     * them one-by-one, preserving the exact order in which they were queued.
-     */
-    @Suppress("unused")
-    private val scope = CoroutineScope(SupervisorJob() + Default).apply {
-        launch {
+    init {
+        // Runs queued tasks in order. Never stops, hence drainOnExit().
+        CoroutineScope(Default).launch {
             for (task in tasks) {
                 runCatching { task() }
             }
         }
+        drainOnExit()
     }
 
     /**
@@ -88,11 +84,11 @@ object LOG {
 
     /**
      * Suspends until every log queued before this call has been processed.
-     * Call it before the process is expected to end, so queued logs are not lost.
+     * Used by the exit hook and by tests.
      */
-    suspend fun flush() {
+    internal suspend fun awaitIdle() {
         val done = CompletableDeferred<Unit>()
-        tasks.trySend { done.complete(Unit) }
+        tasks.send { done.complete(Unit) }
         done.await()
     }
 
