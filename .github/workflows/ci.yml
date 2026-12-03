@@ -28,6 +28,9 @@ jobs:
             11
             17
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          # The default also installs 'tools', which the SDK no longer has. AGP fetches what it needs.
+          packages: ''
       # Also validates the Gradle wrapper checksum.
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       # Each test task compiles its target first, and the release compile covers the published Android variant.
@@ -60,6 +63,9 @@ jobs:
             17
       # The Android plugin is applied to every build, so the SDK is needed even here.
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          # The default also installs 'tools', which the SDK no longer has. AGP fetches what it needs.
+          packages: ''
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Cache Kotlin/Native toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
