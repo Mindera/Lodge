@@ -205,9 +205,11 @@ class LOGTest {
         register(original, duplicate)
 
         LOG.i("tag", "message")
+        // The warning is only queued when the add runs, which can be after the first flush was queued.
+        // Once that flush returns the add has run, so a second flush is sure to come after the warning.
+        LOG.flush()
         LOG.flush()
 
-        // The warning is queued while the add runs, so it can land after logs queued before it.
         val (warnings, logs) = original.entries.partition { it.tag == "LOG" }
         val warning = warnings.single()
         assertEquals(WARN, warning.severity)

@@ -14,8 +14,8 @@ class SeverityTest {
 
     @Test
     fun severitiesAreOrderedFromLeastToMostSevere() {
-        // Appenders filter with `minLogLevel <= severity`, so this order is part of the contract.
-        assertEquals(listOf(VERBOSE, DEBUG, INFO, WARN, ERROR, FATAL), SEVERITY.entries.sorted())
+        // LOG only delivers a log to appenders whose `minLogLevel <= severity`, which compares declaration order.
+        assertEquals(listOf(VERBOSE, DEBUG, INFO, WARN, ERROR, FATAL), SEVERITY.entries)
     }
 
     @Test
