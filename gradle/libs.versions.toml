@@ -3,6 +3,7 @@ coroutines = "1.8.1"
 gradle = "8.1.1"
 kmmbridge = "1.2.1"
 kotlin = "1.9.24"
+maven-publish = "0.34.0"
 
 [plugins]
 android-library = { id = "com.android.library", version.ref = "gradle" }
@@ -13,4 +14,5 @@ lodge-build = { id = "com.mindera.lodge.build", version = "1.0.0" }
 kotlinx-coroutines-core  = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "gradle" }
 kmmbridge-github = { group = "co.touchlab.kmmbridge", name = "kmmbridge-github", version.ref = "kmmbridge" }
+maven-publish-gradle-plugin = { group = "com.vanniktech", name = "gradle-maven-publish-plugin", version.ref = "maven-publish" }
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }

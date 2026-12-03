@@ -37,24 +37,18 @@ For example, if you only want an `Appender` to receive logs `WARN` and up, you c
 
 ## Installation
 ---
-Lodge is published to [GitHub Packages](https://github.com/Mindera/Lodge/packages), which requires authentication even for public packages. Use a personal access token with the `read:packages` scope.
+Lodge is published to Maven Central.
 
 ```kotlin
 repositories {
-    maven {
-        url = uri("https://maven.pkg.github.com/Mindera/Lodge")
-        credentials {
-            username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-            password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
-        }
-    }
+    mavenCentral()
 }
 ```
 
 ```kotlin
 commonMain {
     dependencies {
-        implementation("com.mindera.lodge:Lodge:1.0.0")
+        implementation("com.mindera:lodge:1.0.0")
     }
 }
 ```
@@ -91,7 +85,7 @@ Before you try it:
 
 ## Building
 
-The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, Android configuration and publishing. The module script keeps dependencies, source sets and the library identity (`com.mindera.lodge`).
+The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, Android configuration and publishing. The module script keeps dependencies, source sets and the library group (`com.mindera`).
 
 The owning build decides which implementation provides that plugin:
 
@@ -100,10 +94,13 @@ The owning build decides which implementation provides that plugin:
 
 ## Publishing
 ---
-1. Bump `LIBRARY_VERSION` in `gradle.properties`, because GitHub Packages rejects a version that already exists.
+1. Bump `LIBRARY_VERSION` in `gradle.properties`, because neither Maven Central nor GitHub Packages accepts a version that already exists.
 2. Run the [Publish workflow](.github/workflows/publish.yml) from the Actions tab on `main`.
+3. Review the deployment on [central.sonatype.com](https://central.sonatype.com/publishing/deployments) and publish it. A version on Maven Central can't be removed or replaced.
 
-The workflow publishes to GitHub Packages, creates the GitHub release, attaches the XCFramework, and tags a commit containing the generated `Package.swift`. Don't create the tag or the release by hand.
+The workflow publishes to Maven Central and GitHub Packages, creates the GitHub release, attaches the XCFramework, and tags a commit containing the generated `Package.swift`. Don't create the tag or the release by hand.
+
+It needs these repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and `SIGNING_KEY` and `SIGNING_KEY_PASSWORD` (an ASCII-armored GPG private key and its passphrase).
 
 Publishing is part of the standalone convention in `build-logic`, so an embedding build doesn't inherit it.
 

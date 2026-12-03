@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.lodge.build)
 }
 
-group = "com.mindera.lodge"
+group = "com.mindera"
 version = providers.gradleProperty("LIBRARY_VERSION").get()
 
 kotlin {

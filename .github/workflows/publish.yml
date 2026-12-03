@@ -34,15 +34,20 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.version.outputs.value }}
+      # Maven Central deployments are left for a manual release on central.sonatype.com.
       - name: Publish artifacts and generate Package.swift
         run: |
-          ./gradlew publishAllPublicationsToGitHubPackagesRepository kmmBridgePublish \
+          ./gradlew publishAllPublicationsToGitHubPackagesRepository publishAllPublicationsToMavenCentralRepository kmmBridgePublish \
             -PENABLE_PUBLISHING=true \
             -PGITHUB_ARTIFACT_RELEASE_ID=${{ steps.release.outputs.id }} \
             -PGITHUB_PUBLISH_TOKEN=${{ secrets.GITHUB_TOKEN }} \
             -PGITHUB_REPO=${{ github.repository }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
       # The XCFramework URL only exists after the upload, so Package.swift can only be
       # committed now. This moves the release tag to that commit, which stays off main.
       - uses: touchlab/ga-update-release-tag@v1.1

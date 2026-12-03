@@ -1,5 +1,6 @@
 import co.touchlab.kmmbridge.KmmBridgeExtension
 import com.android.build.gradle.LibraryExtension
+import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -20,7 +21,7 @@ class LodgeBuildPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("org.jetbrains.kotlin.multiplatform")
         pluginManager.apply("com.android.library")
-        pluginManager.apply("maven-publish")
+        pluginManager.apply("com.vanniktech.maven.publish")
         extensions.configure<KotlinMultiplatformExtension> {
             jvmToolchain(11)
             androidTarget {
@@ -82,6 +83,38 @@ class LodgeBuildPlugin : Plugin<Project> {
             gitHubReleaseArtifacts()
             spm(swiftToolVersion = "5.9") {
                 iOS { v("12") }
+            }
+        }
+        extensions.configure<MavenPublishBaseExtension> {
+            // Lowercase artifactId, so consumers depend on com.mindera:lodge whatever the project is called.
+            coordinates(artifactId = "lodge")
+            publishToMavenCentral()
+            // Signing is only required by Maven Central, so local publishing works without a key.
+            if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
+            pom {
+                name.set("Lodge")
+                description.set("A simple, lightweight, straight to the point logging library for Kotlin Multiplatform.")
+                inceptionYear.set("2022")
+                url.set("https://github.com/Mindera/Lodge")
+                licenses {
+                    license {
+                        name.set("The Apache License, Version 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                        distribution.set("repo")
+                    }
+                }
+                developers {
+                    developer {
+                        id.set("mindera")
+                        name.set("Mindera")
+                        url.set("https://mindera.com")
+                    }
+                }
+                scm {
+                    url.set("https://github.com/Mindera/Lodge")
+                    connection.set("scm:git:git://github.com/Mindera/Lodge.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/Mindera/Lodge.git")
+                }
             }
         }
         extensions.configure<PublishingExtension> {
