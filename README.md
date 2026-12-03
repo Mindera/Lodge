@@ -40,13 +40,7 @@ For example, if you only want an `Appender` to receive logs `WARN` and up, you c
 
 ## Installation
 ---
-Lodge is published to Maven Central.
-
-```kotlin
-repositories {
-    mavenCentral()
-}
-```
+Lodge is on Maven Central:
 
 ```kotlin
 commonMain {
@@ -88,7 +82,7 @@ Before you try it:
 
 ## Building
 
-The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, the source set hierarchy, Android configuration and publishing. The module script keeps dependencies, the library identity (`com.mindera:lodge`) and the exit drain test setup.
+The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, the source set hierarchy, Android configuration and publishing. The module keeps dependencies, the library identity (`com.mindera:lodge`) and the exit drain test setup.
 
 The owning build decides which implementation provides that plugin:
 
@@ -101,9 +95,9 @@ The owning build decides which implementation provides that plugin:
 2. Run the [Publish workflow](.github/workflows/publish.yml) from the Actions tab on `main`.
 3. Review the deployment on [central.sonatype.com](https://central.sonatype.com/publishing/deployments) and publish it. A version on Maven Central can't be removed or replaced.
 
-The workflow publishes to Maven Central and GitHub Packages, creates the GitHub release, attaches the XCFramework, and tags a commit containing the generated `Package.swift`. Don't create the tag or the release by hand.
+The workflow uploads to Maven Central, publishes to GitHub Packages, creates the GitHub release, attaches the XCFramework, and tags a commit containing the generated `Package.swift`. Don't create the tag or the release by hand.
 
-It needs these repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and `SIGNING_KEY` and `SIGNING_KEY_PASSWORD` (an ASCII-armored GPG private key and its passphrase).
+It needs these repository secrets: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` (a Central Portal user token), and `SIGNING_KEY` and `SIGNING_KEY_PASSWORD` (an ASCII-armored GPG private key and its passphrase, with the public key on keyserver.ubuntu.com).
 
 Publishing is part of the standalone convention in `build-logic`, so an embedding build doesn't inherit it.
 

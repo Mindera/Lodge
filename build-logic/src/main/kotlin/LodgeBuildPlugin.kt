@@ -5,17 +5,20 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension
+import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
 
+private const val REPOSITORY = "Mindera/Lodge"
+
 /**
  * Default Lodge build convention, used when Lodge is built on its own.
  *
  * Deliberately pinned to Kotlin 1.9 and AGP 8 targeting Java 8 and minSdk 16, so Lodge stays usable from older projects.
- * Owns toolchains, platform targets, the source set hierarchy, Android configuration and distribution. Dependencies, library identity and the exit drain test setup stay in the module script.
+ * Owns toolchains, platform targets, the source set hierarchy, Android configuration and distribution. Dependencies, library identity and the exit drain test setup stay with the module.
  * Distribution lives here because only the standalone build publishes Lodge, so an embedding build never has to carry it.
  */
 class LodgeBuildPlugin : Plugin<Project> {
@@ -26,7 +29,6 @@ class LodgeBuildPlugin : Plugin<Project> {
         extensions.configure<KotlinMultiplatformExtension> {
             jvmToolchain(11)
             androidTarget {
-                publishLibraryVariants("release")
                 compilations.all { kotlinOptions.jvmTarget = "1.8" }
             }
             jvm {
@@ -124,35 +126,29 @@ class LodgeBuildPlugin : Plugin<Project> {
                 iOS { v("12") }
             }
         }
+        // The publish workflow turns on signing with the signAllPublications Gradle property.
         extensions.configure<MavenPublishBaseExtension> {
-            // Lowercase artifactId, so consumers depend on com.mindera:lodge whatever the project is called.
-            coordinates(artifactId = "lodge")
             publishToMavenCentral()
-            // Signing is only required by Maven Central, so local publishing works without a key.
-            if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
             pom {
-                name.set("Lodge")
-                description.set("A simple, lightweight, straight to the point logging library for Kotlin Multiplatform.")
-                inceptionYear.set("2022")
-                url.set("https://github.com/Mindera/Lodge")
+                name = "Lodge"
+                description = "A simple, lightweight, straight to the point logging library for Kotlin Multiplatform."
+                url = "https://github.com/$REPOSITORY"
                 licenses {
                     license {
-                        name.set("The Apache License, Version 2.0")
-                        url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                        distribution.set("repo")
+                        name = "The Apache License, Version 2.0"
+                        url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
                     }
                 }
                 developers {
                     developer {
-                        id.set("mindera")
-                        name.set("Mindera")
-                        url.set("https://mindera.com")
+                        id = "mindera"
+                        name = "Mindera"
+                        url = "https://mindera.com"
                     }
                 }
                 scm {
-                    url.set("https://github.com/Mindera/Lodge")
-                    connection.set("scm:git:git://github.com/Mindera/Lodge.git")
-                    developerConnection.set("scm:git:ssh://git@github.com/Mindera/Lodge.git")
+                    url = "https://github.com/$REPOSITORY"
+                    connection = "scm:git:https://github.com/$REPOSITORY.git"
                 }
             }
         }
@@ -160,7 +156,7 @@ class LodgeBuildPlugin : Plugin<Project> {
             repositories {
                 maven {
                     name = "GitHubPackages"
-                    url = uri("https://maven.pkg.github.com/Mindera/Lodge")
+                    url = uri("https://maven.pkg.github.com/$REPOSITORY")
                     credentials {
                         username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
                         password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
