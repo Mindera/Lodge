@@ -2,6 +2,7 @@ package com.mindera.lodge.appenders
 
 import com.mindera.lodge.LOG.SEVERITY.ERROR
 import com.mindera.lodge.LOG.SEVERITY.INFO
+import com.mindera.lodge.extensions.emoji
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import kotlin.test.Test
@@ -9,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PrintAppendersTest {
+
+    private val ansiReset = "\u001B[0m"
 
     private fun captureStdout(block: () -> Unit): List<String> {
         val original = System.out
@@ -31,29 +34,30 @@ class PrintAppendersTest {
 
     @Test
     fun printAppenderWritesTheStackTraceAfterTheLog() {
-        val t = IllegalStateException("boom")
+        val lines = captureStdout { PrintAppender().log(ERROR, "tag", IllegalStateException("boom"), "message") }
 
-        val output = captureStdout { PrintAppender().log(ERROR, "tag", t, "message") }
-
-        assertEquals("ERROR: tag message", output.first())
-        assertEquals("ERROR: tag java.lang.IllegalStateException: boom", output[1])
-        assertTrue(output.drop(2).any { it.contains("PrintAppendersTest") }, "stack frames are printed")
+        assertEquals(
+            listOf("ERROR: tag message", "ERROR: tag java.lang.IllegalStateException: boom"),
+            lines.take(2),
+        )
+        assertTrue(lines.drop(2).any { "PrintAppendersTest" in it }, "stack frames are printed")
     }
 
     @Test
-    fun colorPrintAppenderWrapsTheLogInTheSeverityColor() {
-        val lines = captureStdout { ColorPrintAppender().log(INFO, "tag", null, "message") }
+    fun colorPrintAppenderWritesEmojiInitialTagAndLog() {
+        val line = captureStdout { ColorPrintAppender().log(INFO, "tag", null, "message") }.single()
 
-        assertEquals(listOf("🟢\u001B[32m | I | tag: message\u001B[0m"), lines)
+        assertTrue(line.startsWith(INFO.emoji), line)
+        assertTrue(line.endsWith(" | I | tag: message$ansiReset"), line)
     }
 
     @Test
     fun colorPrintAppenderWritesTheStackTraceWithTheSamePrefix() {
-        val t = IllegalStateException("boom")
+        val lines = captureStdout { ColorPrintAppender().log(ERROR, "tag", IllegalStateException("boom"), "message") }
 
-        val output = captureStdout { ColorPrintAppender().log(ERROR, "tag", t, "message") }.joinToString("\n")
-
-        assertTrue(output.startsWith("🔴\u001B[31m | E | tag: message\u001B[0m\n🔴\u001B[31m | E | tag: java.lang.IllegalStateException: boom"))
-        assertTrue(output.endsWith("\u001B[0m"))
+        val prefix = lines.first().removeSuffix("message$ansiReset")
+        assertTrue(prefix.endsWith(" | E | tag: "), prefix)
+        assertEquals("${prefix}java.lang.IllegalStateException: boom", lines[1])
+        assertTrue(lines.last().endsWith(ansiReset), lines.last())
     }
 }

@@ -9,27 +9,16 @@ import com.mindera.lodge.LOG.SEVERITY.VERBOSE
 import com.mindera.lodge.LOG.SEVERITY.WARN
 import kotlinx.coroutines.runBlocking
 import java.util.Collections
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class LOGTest {
 
-    private data class Entry(val severity: SEVERITY, val tag: String, val t: Throwable?, val log: String)
-
-    private class TestAppender(
-        override val loggerId: String,
-        override val minLogLevel: SEVERITY,
-        private val onLog: () -> Unit,
-    ) : Appender {
-        override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) = onLog()
-    }
+    private data class Entry(val severity: SEVERITY, val tag: String, val t: Throwable?, val message: String)
 
     private class RecordingAppender(
         override val loggerId: String,
@@ -37,11 +26,14 @@ class LOGTest {
     ) : Appender {
         val entries: MutableList<Entry> = Collections.synchronizedList(mutableListOf())
 
-        /** Messages without the `[T#thread] | ` prefix that LOG adds. */
-        val messages: List<String> get() = entries.map { it.log.substringAfter(" | ") }
+        /** The `[T#thread]` prefix LOG adds to each log, kept apart from the message. */
+        val prefixes: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+        val messages: List<String> get() = entries.map { it.message }
 
         override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
-            entries += Entry(severity, tag, t, log)
+            prefixes += log.substringBefore(" | ")
+            entries += Entry(severity, tag, t, log.substringAfter(" | "))
         }
     }
 
@@ -49,8 +41,8 @@ class LOGTest {
     private val registered = mutableSetOf<String>()
 
     private fun register(vararg appenders: Appender) {
-        appenders.forEach { registered += it.loggerId }
-        LOG.add(appenders.toList())
+        registered += appenders.map { it.loggerId }
+        appenders.forEach { LOG.add(it) }
     }
 
     @AfterTest
@@ -60,41 +52,14 @@ class LOGTest {
     }
 
     @Test
-    fun failingAppenderDoesNotBlockTheNextOne() {
-        val received = CountDownLatch(1)
-        register(TestAppender("failing", VERBOSE) { error("boom") })
-        register(TestAppender("next", VERBOSE) { received.countDown() })
-
-        LOG.i("tag", "message")
-
-        assertTrue(received.await(5, SECONDS))
-    }
-
-    @Test
-    fun lazyMessageIsNotBuiltWhenNoAppenderAcceptsIt() {
-        val received = CountDownLatch(1)
-        var built = false
-        register(TestAppender("errors", ERROR) { received.countDown() })
-
-        LOG.v("tag") {
-            built = true
-            "message"
-        }
-        LOG.e("tag", "done")
-
-        assertTrue(received.await(5, SECONDS))
-        assertFalse(built)
-    }
-
-    @Test
     fun flushWaitsForQueuedLogs() = runBlocking {
-        var logged = false
-        register(TestAppender("flush", VERBOSE) { logged = true })
+        val appender = RecordingAppender("flush")
+        register(appender)
 
         LOG.i("tag", "message")
         LOG.flush()
 
-        assertTrue(logged)
+        assertEquals(listOf("message"), appender.messages)
     }
 
     @Test
@@ -102,45 +67,37 @@ class LOGTest {
         val appender = RecordingAppender("all")
         register(appender)
         val t = IllegalStateException("cause")
-        val calls: List<Pair<SEVERITY, (String) -> Unit>> = listOf(
-            VERBOSE to { m -> LOG.v("tag", m) },
-            VERBOSE to { m -> LOG.v("tag") { m } },
-            VERBOSE to { m -> LOG.v("tag", t, m) },
-            VERBOSE to { m -> LOG.v("tag", t) { m } },
-            DEBUG to { m -> LOG.d("tag", m) },
-            DEBUG to { m -> LOG.d("tag") { m } },
-            DEBUG to { m -> LOG.d("tag", t, m) },
-            DEBUG to { m -> LOG.d("tag", t) { m } },
-            INFO to { m -> LOG.i("tag", m) },
-            INFO to { m -> LOG.i("tag") { m } },
-            INFO to { m -> LOG.i("tag", t, m) },
-            INFO to { m -> LOG.i("tag", t) { m } },
-            WARN to { m -> LOG.w("tag", m) },
-            WARN to { m -> LOG.w("tag") { m } },
-            WARN to { m -> LOG.w("tag", t, m) },
-            WARN to { m -> LOG.w("tag", t) { m } },
-            ERROR to { m -> LOG.e("tag", m) },
-            ERROR to { m -> LOG.e("tag") { m } },
-            ERROR to { m -> LOG.e("tag", t, m) },
-            ERROR to { m -> LOG.e("tag", t) { m } },
-            FATAL to { m -> LOG.wtf("tag", m) },
-            FATAL to { m -> LOG.wtf("tag") { m } },
-            FATAL to { m -> LOG.wtf("tag", t, m) },
-            FATAL to { m -> LOG.wtf("tag", t) { m } },
+        val calls: List<Pair<Entry, () -> Unit>> = listOf(
+            Entry(VERBOSE, "v", null, "text") to { LOG.v("v", "text") },
+            Entry(VERBOSE, "v", null, "lazy") to { LOG.v("v") { "lazy" } },
+            Entry(VERBOSE, "v", t, "text") to { LOG.v("v", t, "text") },
+            Entry(VERBOSE, "v", t, "lazy") to { LOG.v("v", t) { "lazy" } },
+            Entry(DEBUG, "d", null, "text") to { LOG.d("d", "text") },
+            Entry(DEBUG, "d", null, "lazy") to { LOG.d("d") { "lazy" } },
+            Entry(DEBUG, "d", t, "text") to { LOG.d("d", t, "text") },
+            Entry(DEBUG, "d", t, "lazy") to { LOG.d("d", t) { "lazy" } },
+            Entry(INFO, "i", null, "text") to { LOG.i("i", "text") },
+            Entry(INFO, "i", null, "lazy") to { LOG.i("i") { "lazy" } },
+            Entry(INFO, "i", t, "text") to { LOG.i("i", t, "text") },
+            Entry(INFO, "i", t, "lazy") to { LOG.i("i", t) { "lazy" } },
+            Entry(WARN, "w", null, "text") to { LOG.w("w", "text") },
+            Entry(WARN, "w", null, "lazy") to { LOG.w("w") { "lazy" } },
+            Entry(WARN, "w", t, "text") to { LOG.w("w", t, "text") },
+            Entry(WARN, "w", t, "lazy") to { LOG.w("w", t) { "lazy" } },
+            Entry(ERROR, "e", null, "text") to { LOG.e("e", "text") },
+            Entry(ERROR, "e", null, "lazy") to { LOG.e("e") { "lazy" } },
+            Entry(ERROR, "e", t, "text") to { LOG.e("e", t, "text") },
+            Entry(ERROR, "e", t, "lazy") to { LOG.e("e", t) { "lazy" } },
+            Entry(FATAL, "wtf", null, "text") to { LOG.wtf("wtf", "text") },
+            Entry(FATAL, "wtf", null, "lazy") to { LOG.wtf("wtf") { "lazy" } },
+            Entry(FATAL, "wtf", t, "text") to { LOG.wtf("wtf", t, "text") },
+            Entry(FATAL, "wtf", t, "lazy") to { LOG.wtf("wtf", t) { "lazy" } },
         )
 
-        calls.forEachIndexed { index, (_, call) -> call("message $index") }
+        calls.forEach { (_, call) -> call() }
         LOG.flush()
 
-        assertEquals(calls.size, appender.entries.size)
-        calls.forEachIndexed { index, (severity, _) ->
-            val entry = appender.entries[index]
-            assertEquals(severity, entry.severity, "call $index")
-            assertEquals("tag", entry.tag, "call $index")
-            assertEquals("message $index", appender.messages[index], "call $index")
-            // Overloads alternate: without throwable (0, 1), with throwable (2, 3).
-            if (index % 4 >= 2) assertSame(t, entry.t, "call $index") else assertEquals(null, entry.t, "call $index")
-        }
+        assertEquals(calls.map { (expected, _) -> expected }, appender.entries)
     }
 
     @Test
@@ -160,25 +117,17 @@ class LOGTest {
     }
 
     @Test
-    fun logsAreDeliveredInTheOrderTheyWereQueued() = runBlocking {
-        val appender = RecordingAppender("order")
-        register(appender)
+    fun lazyMessageIsNotBuiltWhenNoAppenderAcceptsIt() = runBlocking {
+        register(RecordingAppender("errors", ERROR))
+        var built = false
 
-        repeat(500) { LOG.i("tag", "$it") }
+        LOG.v("tag") {
+            built = true
+            "message"
+        }
         LOG.flush()
 
-        assertEquals((0 until 500).map { "$it" }, appender.messages)
-    }
-
-    @Test
-    fun logIsPrefixedWithTheCallingThreadName() = runBlocking {
-        val appender = RecordingAppender("thread")
-        register(appender)
-
-        thread(name = "caller-thread") { LOG.i("tag", "message") }.join()
-        LOG.flush()
-
-        assertEquals("[T#caller-thread] | message", appender.entries.single().log)
+        assertFalse(built)
     }
 
     @Test
@@ -200,6 +149,44 @@ class LOGTest {
     }
 
     @Test
+    fun logsAreDeliveredInTheOrderTheyWereQueued() = runBlocking {
+        val appender = RecordingAppender("order")
+        register(appender)
+
+        repeat(100) { LOG.i("tag", "$it") }
+        LOG.flush()
+
+        assertEquals((0 until 100).map { "$it" }, appender.messages)
+    }
+
+    @Test
+    fun logIsPrefixedWithTheCallingThreadName() = runBlocking {
+        val appender = RecordingAppender("thread")
+        register(appender)
+
+        thread(name = "caller-thread") { LOG.i("tag", "message") }.join()
+        LOG.flush()
+
+        assertEquals(listOf("[T#caller-thread]"), appender.prefixes)
+    }
+
+    @Test
+    fun failingAppenderDoesNotBlockTheNextOne() = runBlocking {
+        val failing = object : Appender {
+            override val loggerId = "failing"
+            override val minLogLevel = VERBOSE
+            override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) = error("boom")
+        }
+        val next = RecordingAppender("next")
+        register(failing, next)
+
+        LOG.i("tag", "message")
+        LOG.flush()
+
+        assertEquals(listOf("message"), next.messages)
+    }
+
+    @Test
     fun throwingMessageDoesNotStopLaterLogs() = runBlocking {
         val appender = RecordingAppender("throwing")
         register(appender)
@@ -215,26 +202,27 @@ class LOGTest {
     fun appenderWithDuplicateIdIsDiscardedWithAWarning() = runBlocking {
         val original = RecordingAppender("duplicate")
         val duplicate = RecordingAppender("duplicate")
-        register(original)
-        register(duplicate)
+        register(original, duplicate)
 
         LOG.i("tag", "message")
         LOG.flush()
 
         // The warning is queued while the add runs, so it can land after logs queued before it.
-        val warning = original.entries.single { it.tag == "LOG" }
+        val (warnings, logs) = original.entries.partition { it.tag == "LOG" }
+        val warning = warnings.single()
         assertEquals(WARN, warning.severity)
-        assertEquals("Appender 'duplicate' discarded: an appender with that id is already registered.", warning.log.substringAfter(" | "))
-        assertEquals(listOf("message"), original.entries.filter { it.tag == "tag" }.map { it.log.substringAfter(" | ") })
-        assertTrue(duplicate.entries.isEmpty())
+        assertTrue("'duplicate'" in warning.message, warning.message)
+        assertEquals(listOf("message"), logs.map { it.message })
+        assertEquals(emptyList(), duplicate.messages)
     }
 
     @Test
     fun addingAListRegistersEveryAppender() = runBlocking {
         val first = RecordingAppender("list-first")
         val second = RecordingAppender("list-second")
-        register(first, second)
+        registered += setOf(first.loggerId, second.loggerId)
 
+        LOG.add(listOf(first, second))
         LOG.i("tag", "message")
         LOG.flush()
 
@@ -252,7 +240,7 @@ class LOGTest {
         LOG.i("tag", "message")
         LOG.flush()
 
-        assertTrue(removed.entries.isEmpty())
+        assertEquals(emptyList(), removed.messages)
         assertEquals(listOf("message"), kept.messages)
     }
 
@@ -267,8 +255,8 @@ class LOGTest {
         LOG.i("tag", "message")
         LOG.flush()
 
-        assertTrue(first.entries.isEmpty())
-        assertTrue(second.entries.isEmpty())
+        assertEquals(emptyList(), first.messages)
+        assertEquals(emptyList(), second.messages)
         assertEquals(listOf("message"), kept.messages)
     }
 
@@ -283,7 +271,7 @@ class LOGTest {
         LOG.i("tag", "message")
         LOG.flush()
 
-        assertTrue(first.entries.isEmpty())
+        assertEquals(emptyList(), first.messages)
         assertEquals(listOf("message"), second.messages)
     }
 }

@@ -15,16 +15,16 @@ class SeverityTest {
     @Test
     fun severitiesAreOrderedFromLeastToMostSevere() {
         // Appenders filter with `minLogLevel <= severity`, so this order is part of the contract.
-        assertEquals(listOf(VERBOSE, DEBUG, INFO, WARN, ERROR, FATAL), SEVERITY.values().sorted())
+        assertEquals(listOf(VERBOSE, DEBUG, INFO, WARN, ERROR, FATAL), SEVERITY.entries.sorted())
     }
 
     @Test
     fun initialIsTheFirstLetterOfTheName() {
-        SEVERITY.values().forEach { assertEquals(it.name.take(1), it.initial) }
+        SEVERITY.entries.forEach { assertEquals(it.name.take(1), it.initial) }
     }
 
     @Test
     fun everySeverityHasADistinctEmoji() {
-        assertEquals(SEVERITY.values().size, SEVERITY.values().map { it.emoji }.toSet().size)
+        assertEquals(SEVERITY.entries.size, SEVERITY.entries.map { it.emoji }.distinct().size)
     }
 }

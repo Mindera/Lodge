@@ -9,24 +9,24 @@ import kotlin.test.assertEquals
 
 class AppenderDefaultsTest {
 
-    private fun Appender.assert(id: String, level: SEVERITY) {
-        assertEquals(id, loggerId)
-        assertEquals(level, minLogLevel)
+    private fun assertIdAndLevel(id: String, level: SEVERITY, appender: Appender) {
+        assertEquals(id, appender.loggerId)
+        assertEquals(level, appender.minLogLevel)
     }
 
     @Test
     fun printAppenderConstructors() {
-        PrintAppender().assert("PrintAppender", VERBOSE)
-        PrintAppender("custom").assert("custom", VERBOSE)
-        PrintAppender(WARN).assert("PrintAppender", WARN)
-        PrintAppender("custom", WARN).assert("custom", WARN)
+        assertIdAndLevel("PrintAppender", VERBOSE, PrintAppender())
+        assertIdAndLevel("custom", VERBOSE, PrintAppender("custom"))
+        assertIdAndLevel("PrintAppender", WARN, PrintAppender(WARN))
+        assertIdAndLevel("custom", WARN, PrintAppender("custom", WARN))
     }
 
     @Test
     fun colorPrintAppenderConstructors() {
-        ColorPrintAppender().assert("ColorPrintAppender", VERBOSE)
-        ColorPrintAppender("custom").assert("custom", VERBOSE)
-        ColorPrintAppender(WARN).assert("ColorPrintAppender", WARN)
-        ColorPrintAppender("custom", WARN).assert("custom", WARN)
+        assertIdAndLevel("ColorPrintAppender", VERBOSE, ColorPrintAppender())
+        assertIdAndLevel("custom", VERBOSE, ColorPrintAppender("custom"))
+        assertIdAndLevel("ColorPrintAppender", WARN, ColorPrintAppender(WARN))
+        assertIdAndLevel("custom", WARN, ColorPrintAppender("custom", WARN))
     }
 }
