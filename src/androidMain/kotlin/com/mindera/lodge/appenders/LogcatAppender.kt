@@ -9,6 +9,7 @@ import com.mindera.lodge.LOG.SEVERITY.FATAL
 import com.mindera.lodge.LOG.SEVERITY.INFO
 import com.mindera.lodge.LOG.SEVERITY.VERBOSE
 import com.mindera.lodge.LOG.SEVERITY.WARN
+import com.mindera.lodge.extensions.toChunks
 
 /**
  * Log appender for Logcat
@@ -31,7 +32,7 @@ class LogcatAppender(
     override val minLogLevel: SEVERITY = level
 
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
-        val chunks = log.toChunks()
+        val chunks = log.toChunks(maxLineLength, isSplitLinesAboveMaxLength)
         chunks.forEachIndexed { index, chunk ->
             val throwable = t.takeIf { index == chunks.lastIndex }
             when (severity) {
@@ -42,19 +43,6 @@ class LogcatAppender(
                 ERROR -> Log.e(tag, chunk, throwable)
                 FATAL -> Log.wtf(tag, chunk, throwable)
             }
-        }
-    }
-
-    /**
-     * Formats the log to respect the value defined in MAX_LINE_LENGTH
-     *
-     * @return A list of lines to log
-     */
-    private fun String.toChunks(): List<String> {
-        return if (length <= maxLineLength || !isSplitLinesAboveMaxLength) {
-            listOf(this)
-        } else {
-            chunked(maxLineLength)
         }
     }
 }

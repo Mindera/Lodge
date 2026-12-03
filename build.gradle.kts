@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.konan.target.Family
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
 plugins {
@@ -33,9 +34,14 @@ kotlin {
         }
     }
 
-    // Wired by target type, so any Apple or web target the build convention declares picks these up.
-    val appleMain = sourceSets.create("appleMain") {
+    // Wired by target type, so any target the build convention declares picks these up.
+    // Shared by every native target, which all wait for queued logs at exit through atexit.
+    val nativeMain = sourceSets.create("nativeMain") {
         dependsOn(sourceSets.commonMain.get())
+    }
+
+    val appleMain = sourceSets.create("appleMain") {
+        dependsOn(nativeMain)
     }
     targets.withType<KotlinNativeTarget>().matching { it.konanTarget.family.isAppleFamily }.configureEach {
         compilations.getByName("main").defaultSourceSet.dependsOn(appleMain)
@@ -51,5 +57,21 @@ kotlin {
     targets.withType<KotlinJsIrTarget>().configureEach {
         compilations.getByName("main").defaultSourceSet.dependsOn(webMain)
         compilations.getByName("test").defaultSourceSet.dependsOn(webTest)
+    }
+
+    // Shared by the Linux and Windows targets, which log through the print appenders.
+    val linuxAndMingwMain = sourceSets.create("linuxAndMingwMain") {
+        dependsOn(nativeMain)
+    }
+    targets.withType<KotlinNativeTarget>().matching { it.konanTarget.family in setOf(Family.LINUX, Family.MINGW) }.configureEach {
+        compilations.getByName("main").defaultSourceSet.dependsOn(linuxAndMingwMain)
+    }
+
+    // Shared by the Android Native targets, which log to Logcat through the NDK.
+    val androidNativeMain = sourceSets.create("androidNativeMain") {
+        dependsOn(nativeMain)
+    }
+    targets.withType<KotlinNativeTarget>().matching { it.konanTarget.family == Family.ANDROID }.configureEach {
+        compilations.getByName("main").defaultSourceSet.dependsOn(androidNativeMain)
     }
 }

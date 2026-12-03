@@ -40,6 +40,14 @@ class LodgeBuildPlugin : Plugin<Project> {
                 browser { testTask { enabled = false } }
                 nodejs()
             }
+            // No wasmWasi: coroutines only publishes it from 1.9.0, which needs Kotlin 2.0.
+            linuxX64()
+            linuxArm64()
+            mingwX64()
+            androidNativeArm32()
+            androidNativeArm64()
+            androidNativeX86()
+            androidNativeX64()
             val ios = listOf(iosX64(), iosArm64(), iosSimulatorArm64())
             macosX64()
             macosArm64()
