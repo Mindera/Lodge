@@ -7,12 +7,15 @@ import com.mindera.lodge.LOG.SEVERITY.WARN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AppenderDefaultsTest {
+/**
+ * Shared with the platform appender tests.
+ */
+internal fun assertIdAndLevel(id: String, level: SEVERITY, appender: Appender) {
+    assertEquals(id, appender.loggerId)
+    assertEquals(level, appender.minLogLevel)
+}
 
-    private fun assertIdAndLevel(id: String, level: SEVERITY, appender: Appender) {
-        assertEquals(id, appender.loggerId)
-        assertEquals(level, appender.minLogLevel)
-    }
+class AppenderDefaultsTest {
 
     @Test
     fun printAppenderConstructors() {

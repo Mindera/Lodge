@@ -10,6 +10,7 @@ import com.mindera.lodge.LOG.SEVERITY.VERBOSE
 import com.mindera.lodge.LOG.SEVERITY.WARN
 import com.mindera.lodge.extensions.emoji
 import com.mindera.lodge.extensions.initial
+import com.mindera.lodge.extensions.withStackTrace
 import com.mindera.lodge.interop.lodge_os_log
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.darwin.OS_LOG_TYPE_DEBUG
@@ -40,8 +41,7 @@ class OSAppender(
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
         with(severity.toLevel()) {
             val prefix = severity.prefix(tag)
-            val text = t?.let { "$log\n${it.stackTraceToString()}" } ?: log
-            text.chunked(MAX_CHUNK_LENGTH).forEach { log(prefix + it) }
+            log.withStackTrace(t).chunked(MAX_CHUNK_LENGTH).forEach { log(prefix + it) }
         }
     }
 
