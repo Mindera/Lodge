@@ -90,7 +90,7 @@ object LOG {
      */
     internal suspend fun awaitIdle() {
         val done = CompletableDeferred<Unit>()
-        tasks.trySend { done.complete(Unit) }
+        tasks.send { done.complete(Unit) }
         done.await()
     }
 
