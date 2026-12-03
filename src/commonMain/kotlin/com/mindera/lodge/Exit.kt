@@ -10,7 +10,7 @@ private val EXIT_DRAIN_TIMEOUT = 2.seconds
 
 /**
  * Registers a hook that runs [awaitIdleBeforeExit] when the process exits.
- * Called once, when [LOG] is initialised. No-op on JS and Wasm.
+ * Called once, when [LOG] is initialised.
  */
 internal expect fun drainOnExit()
 

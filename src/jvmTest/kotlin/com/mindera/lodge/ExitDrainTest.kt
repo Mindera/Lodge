@@ -11,25 +11,28 @@ import kotlin.test.assertEquals
 
 class ExitDrainTest {
 
-    /** Runs [main] in a child JVM and returns what it printed to stdout. */
-    private fun run(main: Class<*>): List<String> {
+    /** Runs [main] in a child JVM and returns what it printed to stdout, which is small enough to fit the pipe. */
+    private fun runMain(main: Class<*>): List<String> {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), main.name)
             .redirectError(INHERIT)
             .start()
-        val lines = process.inputStream.bufferedReader().readLines()
-        check(process.waitFor(30, SECONDS)) { "The child process did not exit" }
-        return lines
+        if (!process.waitFor(30, SECONDS)) {
+            process.destroyForcibly()
+            error("The child process did not exit")
+        }
+        return process.inputStream.bufferedReader().readLines()
     }
 
     @Test
     fun queuedLogsAreWrittenWhenTheProcessExits() {
-        assertEquals(listOf("line 0", "line 1", "line 2"), run(ExitingMain::class.java))
+        // The slow appender prints each message without the `[T#thread] | ` prefix.
+        assertEquals(listOf("line 0", "line 1", "line 2"), runMain(ExitingMain::class.java))
     }
 
     @Test
     fun logWorksWhenFirstUsedDuringShutdown() {
-        assertEquals(listOf("ok"), run(FirstUseOnShutdownMain::class.java))
+        assertEquals(listOf("ok"), runMain(FirstUseOnShutdownMain::class.java))
     }
 }
 
@@ -58,7 +61,7 @@ object FirstUseOnShutdownMain {
     fun main(args: Array<String>) {
         Runtime.getRuntime().addShutdownHook(
             thread(start = false) {
-                LOG.add(slowAppender())
+                LOG.remove("none")
                 println("ok")
             },
         )

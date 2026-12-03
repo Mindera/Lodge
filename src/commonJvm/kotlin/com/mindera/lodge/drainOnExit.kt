@@ -14,5 +14,7 @@ internal actual fun drainOnExit() {
         )
     } catch (_: IllegalStateException) {
         // LOG was first used while the JVM is already shutting down, when hooks can no longer be added.
+    } catch (_: SecurityException) {
+        // A security manager forbids shutdown hooks. Logging still works; queued logs may be lost on exit.
     }
 }
