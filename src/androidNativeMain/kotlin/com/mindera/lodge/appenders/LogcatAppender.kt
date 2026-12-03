@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalForeignApi::class)
+
 package com.mindera.lodge.appenders
 
 import com.mindera.lodge.Appender
@@ -20,12 +22,13 @@ import platform.android.ANDROID_LOG_WARN
 import platform.android.__android_log_write
 
 /**
- * Log appender for Logcat, through the NDK. It has the same API as the Android [LogcatAppender].
+ * Log appender for Logcat, through the NDK. It takes the same parameters as the Android `LogcatAppender`,
+ * but splits lines at a lower length by default, because the NDK documents a 1023-byte limit per entry.
  */
 class LogcatAppender(
     id: String = "LogcatAppender",
     level: SEVERITY = VERBOSE,
-    private val maxLineLength: Int = 4000,
+    private val maxLineLength: Int = 1000,
     private val isSplitLinesAboveMaxLength: Boolean = true,
 ) : Appender {
 
@@ -39,7 +42,6 @@ class LogcatAppender(
      */
     override val minLogLevel: SEVERITY = level
 
-    @OptIn(ExperimentalForeignApi::class)
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
         val priority = severity.toPriority()
         log.withStackTrace(t).toChunks(maxLineLength, isSplitLinesAboveMaxLength).forEach {
@@ -48,7 +50,6 @@ class LogcatAppender(
     }
 
     // At FATAL, __android_log_write only logs: unlike __android_log_assert, it doesn't abort.
-    @OptIn(ExperimentalForeignApi::class)
     private fun SEVERITY.toPriority(): Int = when (this) {
         VERBOSE -> ANDROID_LOG_VERBOSE
         DEBUG -> ANDROID_LOG_DEBUG
