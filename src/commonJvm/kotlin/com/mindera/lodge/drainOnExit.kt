@@ -3,8 +3,7 @@ package com.mindera.lodge
 import kotlinx.coroutines.runBlocking
 import kotlin.concurrent.thread
 
-// The worker runs on daemon threads, which the JVM doesn't wait for, so a shutdown hook waits instead.
-// Android rarely runs shutdown hooks, as the system kills app processes, but the hook is harmless there.
+// The JVM doesn't wait for the worker's daemon threads on exit.
 internal actual fun drainOnExit() {
     try {
         Runtime.getRuntime().addShutdownHook(
@@ -13,8 +12,8 @@ internal actual fun drainOnExit() {
             },
         )
     } catch (_: IllegalStateException) {
-        // LOG was first used while the JVM is already shutting down, when hooks can no longer be added.
+        // Already shutting down.
     } catch (_: SecurityException) {
-        // A security manager forbids shutdown hooks. Logging still works; queued logs may be lost on exit.
+        // Hooks not allowed.
     }
 }

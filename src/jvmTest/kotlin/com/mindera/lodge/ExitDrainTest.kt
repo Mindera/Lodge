@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 
 class ExitDrainTest {
 
-    /** Runs [main] in a child JVM and returns what it printed to stdout, which is small enough to fit the pipe. */
+    // Runs [main] in a separate JVM and returns its stdout.
     private fun runMain(main: Class<*>): List<String> {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), main.name)
@@ -26,7 +26,6 @@ class ExitDrainTest {
 
     @Test
     fun queuedLogsAreWrittenWhenTheProcessExits() {
-        // The slow appender prints each message without the `[T#thread] | ` prefix.
         assertEquals(listOf("line 0", "line 1", "line 2"), runMain(ExitingMain::class.java))
     }
 
@@ -36,7 +35,7 @@ class ExitDrainTest {
     }
 }
 
-/** Prints each message after a delay, so logs are still queued when the JVM starts exiting. */
+// Slow enough that logs are still queued at exit. Prints the message without the thread prefix.
 private fun slowAppender() = object : Appender {
     override val loggerId = "slow"
     override val minLogLevel: SEVERITY = VERBOSE
@@ -46,7 +45,6 @@ private fun slowAppender() = object : Appender {
     }
 }
 
-/** Queues logs behind a slow appender and returns at once. */
 object ExitingMain {
     @JvmStatic
     fun main(args: Array<String>) {
@@ -55,7 +53,7 @@ object ExitingMain {
     }
 }
 
-/** Touches LOG for the first time from a shutdown hook, when no more hooks can be registered. */
+// Touches LOG for the first time during shutdown.
 object FirstUseOnShutdownMain {
     @JvmStatic
     fun main(args: Array<String>) {

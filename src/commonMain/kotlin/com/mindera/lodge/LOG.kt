@@ -34,9 +34,7 @@ object LOG {
     private val tasks = Channel<() -> Unit>(UNLIMITED)
 
     init {
-        // A dedicated coroutine pulls lambdas out of `tasks` and executes them one-by-one,
-        // preserving the exact order in which they were queued. It never stops, so an exit hook
-        // waits for it, up to a time limit, when the process exits.
+        // Runs queued tasks in order. Never stops, hence drainOnExit().
         CoroutineScope(Default).launch {
             for (task in tasks) {
                 runCatching { task() }
