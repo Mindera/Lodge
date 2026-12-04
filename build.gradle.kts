@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest
 
 plugins {
     // Resolved by the owning build: build-logic when standalone, the host build's pluginManagement when embedded.
@@ -31,6 +32,12 @@ kotlin {
                     withMingw()
                 }
                 group("androidNative") { withAndroidNative() }
+                // Can spawn processes, which the exit drain test needs.
+                group("desktop") {
+                    withMacos()
+                    withLinux()
+                    withMingw()
+                }
             }
         }
     }
@@ -47,4 +54,9 @@ kotlin {
             }
         }
     }
+}
+
+// The exit drain test reruns its own binary as a child process.
+tasks.withType<KotlinNativeHostTest>().configureEach {
+    doFirst { environment("LODGE_TEST_BINARY", executable.absolutePath) }
 }
