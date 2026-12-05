@@ -14,6 +14,9 @@ Out of the box, the library provides platform-specific loggers for Logcat, NSLog
 | Android | `android` | `LogcatAppender` |
 | JVM | `jvm` | |
 | Apple | iOS, macOS, tvOS and watchOS | `OSAppender`, `NSAppender` |
+| Linux | `linuxX64`, `linuxArm64` | |
+| Windows | `mingwX64` | |
+| Android Native | `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | `LogcatAppender` |
 | Web | `js`, `wasmJs` (browser and Node.js) | `ConsoleAppender` |
 
 ## Usage
