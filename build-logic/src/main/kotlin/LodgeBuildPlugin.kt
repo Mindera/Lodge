@@ -3,10 +3,8 @@ import com.android.build.gradle.LibraryExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
@@ -16,7 +14,7 @@ import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
  * Default Lodge build convention, used when Lodge is built on its own.
  *
  * Deliberately pinned to Kotlin 1.9 and AGP 8 targeting Java 8 and minSdk 16, so Lodge stays usable from older projects.
- * Owns toolchains, platform targets, source sets and their dependencies, Android configuration and distribution. Library identity and the exit drain test setup stay in the module script.
+ * Owns toolchains, platform targets, the source set hierarchy, Android configuration and distribution. Dependencies, library identity and the exit drain test setup stay in the module script.
  * Distribution lives here because only the standalone build publishes Lodge, so an embedding build never has to carry it.
  */
 class LodgeBuildPlugin : Plugin<Project> {
@@ -104,13 +102,6 @@ class LodgeBuildPlugin : Plugin<Project> {
                         }
                     }
                 }
-            }
-            val libs = target.extensions.getByType<VersionCatalogsExtension>().named("libs")
-            sourceSets.commonMain.dependencies {
-                implementation(libs.findLibrary("kotlinx-coroutines-core").get())
-            }
-            sourceSets.commonTest.dependencies {
-                implementation(kotlin("test"))
             }
         }
         extensions.configure<LibraryExtension> {
