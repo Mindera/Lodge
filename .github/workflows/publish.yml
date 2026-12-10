@@ -30,7 +30,7 @@ jobs:
           packages: ''
       - name: Read the library version
         id: version
-        run: echo "value=$(grep '^LIBRARY_VERSION=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+        run: echo "value=$(grep '^LODGE_VERSION=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
       - name: Create the release that hosts the XCFramework
         id: release
         uses: softprops/action-gh-release@v3

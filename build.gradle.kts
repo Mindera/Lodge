@@ -6,7 +6,8 @@ plugins {
 }
 
 group = "com.mindera.lodge"
-version = providers.gradleProperty("LIBRARY_VERSION").get()
+// Unlike providers.gradleProperty, this also finds gradle.properties when Lodge is a subproject.
+version = property("LODGE_VERSION").toString()
 
 kotlin {
     sourceSets {
