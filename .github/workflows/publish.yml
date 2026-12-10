@@ -28,6 +28,15 @@ jobs:
       - name: Read the library version
         id: version
         run: echo "value=$(grep '^LIBRARY_VERSION=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      # Goes first, so a failed upload leaves nothing published. The deployment is then released by hand on central.sonatype.com.
+      - name: Upload to Maven Central
+        run: ./gradlew publishToMavenCentral
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signAllPublications: true
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
       - name: Create the release that hosts the XCFramework
         id: release
         uses: softprops/action-gh-release@v3
