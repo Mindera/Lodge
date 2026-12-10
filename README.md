@@ -82,7 +82,7 @@ Before you try it:
 
 ## Building
 
-The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, the source set hierarchy, Android configuration and publishing. The module keeps dependencies, the library identity (`com.mindera:lodge`) and the exit drain test setup.
+The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, the source set hierarchy, Android configuration, Maven coordinates and publishing. The module script keeps dependencies and the exit drain test setup.
 
 The owning build decides which implementation provides that plugin:
 

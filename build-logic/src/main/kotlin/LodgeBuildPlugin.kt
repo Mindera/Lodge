@@ -18,11 +18,13 @@ private const val REPOSITORY = "Mindera/Lodge"
  * Default Lodge build convention, used when Lodge is built on its own.
  *
  * Deliberately pinned to Kotlin 1.9 and AGP 8 targeting Java 8 and minSdk 16, so Lodge stays usable from older projects.
- * Owns toolchains, platform targets, the source set hierarchy, Android configuration and distribution. Dependencies, library identity and the exit drain test setup stay with the module.
+ * Owns toolchains, platform targets, the source set hierarchy, Android configuration, Maven coordinates and distribution. Dependencies and the exit drain test setup stay in the module script.
  * Distribution lives here because only the standalone build publishes Lodge, so an embedding build never has to carry it.
  */
 class LodgeBuildPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
+        group = "com.mindera"
+        version = providers.gradleProperty("LIBRARY_VERSION").get()
         pluginManager.apply("org.jetbrains.kotlin.multiplatform")
         pluginManager.apply("com.android.library")
         pluginManager.apply("com.vanniktech.maven.publish")
