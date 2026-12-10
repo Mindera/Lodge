@@ -94,12 +94,12 @@ Before you try it:
 
 ## Building
 
-The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, Android configuration and publishing. The module script keeps dependencies, source sets and the library identity (`com.mindera.lodge`).
+The module applies a single neutral build convention, `com.mindera.lodge.build`, which owns toolchains, platform targets, source sets and their dependencies, Android configuration and publishing. The module script keeps the library identity (`com.mindera.lodge`) and the exit drain test setup.
 
 The owning build decides which implementation provides that plugin:
 
 - **Standalone:** `settings.gradle.kts` includes `build-logic`, which ships the default implementation. Run `./gradlew build` here.
-- **Embedded:** a host build (for example as a Gradle subproject) supplies its own implementation through its `pluginManagement`. Lodge's `build-logic` is not included, so exactly one implementation is resolved.
+- **Embedded:** a host build (for example as a Gradle subproject) supplies its own implementation through its `pluginManagement`. Lodge's `build-logic` is not included, so exactly one implementation is resolved. It must also declare the source set hierarchy and dependencies, as `LodgeBuildPlugin` does.
 
 ## Publishing
 ---
