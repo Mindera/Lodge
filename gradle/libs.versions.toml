@@ -13,4 +13,5 @@ lodge-build = { id = "com.mindera.lodge.build", version = "1.0.0" }
 kotlinx-coroutines-core  = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "gradle" }
 kmmbridge-github = { group = "co.touchlab.kmmbridge", name = "kmmbridge-github", version.ref = "kmmbridge" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }

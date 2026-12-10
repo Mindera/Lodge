@@ -8,6 +8,21 @@ plugins {
 group = "com.mindera.lodge"
 version = providers.gradleProperty("LIBRARY_VERSION").get()
 
+kotlin {
+    sourceSets {
+        commonMain {
+            dependencies {
+                implementation(libs.kotlinx.coroutines.core)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
+    }
+}
+
 // The exit drain test reruns its own binary as a child process.
 tasks.withType<KotlinNativeHostTest>().configureEach {
     doFirst { environment("LODGE_TEST_BINARY", executable.absolutePath) }
