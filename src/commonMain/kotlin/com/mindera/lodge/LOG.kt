@@ -355,12 +355,9 @@ object LOG {
         if (registered.none { it.accepts(severity) }) return
         val originalThread = threadName
         tasks.trySend {
-            val eligible = registered.filter { it.accepts(severity) }
-            if (eligible.isNotEmpty()) {
-                val log = "[T#$originalThread] | ${message()}"
-                eligible.forEach {
-                    runCatching { it.log(severity, tag, t, log) }
-                }
+            val log = "[T#$originalThread] | ${message()}"
+            registered.forEach {
+                if (it.accepts(severity)) runCatching { it.log(severity, tag, t, log) }
             }
         }
     }

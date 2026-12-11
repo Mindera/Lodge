@@ -10,6 +10,7 @@ import com.mindera.lodge.LOG.SEVERITY.VERBOSE
 import com.mindera.lodge.LOG.SEVERITY.WARN
 import com.mindera.lodge.extensions.emoji
 import com.mindera.lodge.extensions.initial
+import com.mindera.lodge.extensions.toChunks
 import com.mindera.lodge.extensions.withStackTrace
 import com.mindera.lodge.interop.lodge_os_log
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -38,19 +39,15 @@ class OSAppender(
      */
     override val minLogLevel: SEVERITY = level
 
+    @OptIn(ExperimentalForeignApi::class)
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
-        with(severity.toLevel()) {
-            val prefix = severity.prefix(tag)
-            log.withStackTrace(t).chunked(MAX_CHUNK_LENGTH).forEach { log(prefix + it) }
-        }
+        val type = severity.toLevel()
+        val prefix = severity.prefix(tag)
+        log.withStackTrace(t).toChunks(MAX_CHUNK_LENGTH, split = true).forEach { lodge_os_log(type, prefix + it) }
     }
 
-    @OptIn(ExperimentalForeignApi::class)
-    private fun os_log_type_t.log(message: String) = lodge_os_log(this, message)
-
     private fun SEVERITY.toLevel(): os_log_type_t = when (this) {
-        VERBOSE -> OS_LOG_TYPE_DEBUG
-        DEBUG -> OS_LOG_TYPE_DEBUG
+        VERBOSE, DEBUG -> OS_LOG_TYPE_DEBUG
         INFO -> OS_LOG_TYPE_INFO
         WARN -> OS_LOG_TYPE_DEFAULT
         ERROR -> OS_LOG_TYPE_ERROR

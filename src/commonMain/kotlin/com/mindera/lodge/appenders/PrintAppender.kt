@@ -24,11 +24,8 @@ class PrintAppender(
     override val minLogLevel: SEVERITY = level
 
     override fun log(severity: SEVERITY, tag: String, t: Throwable?, log: String) {
-        with(severity.name) {
-            println("$this: $tag $log")
-            t?.let {
-                println("$this: $tag ${it.stackTraceToString()}")
-            }
-        }
+        val prefix = "${severity.name}: $tag "
+        println(prefix + log)
+        t?.let { println(prefix + it.stackTraceToString()) }
     }
 }

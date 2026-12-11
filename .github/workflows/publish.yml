@@ -25,6 +25,9 @@ jobs:
             11
             17
       - uses: android-actions/setup-android@v3
+        with:
+          # The default also installs 'tools', which the SDK no longer has. AGP fetches what it needs.
+          packages: ''
       - name: Read the library version
         id: version
         run: echo "value=$(grep '^LIBRARY_VERSION=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
