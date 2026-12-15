@@ -2,7 +2,7 @@
 coroutines = "1.8.1"
 gradle = "8.1.1"
 kmmbridge = "1.2.1"
-kotlin = "1.9.24"
+kotlin = "2.5.0"
 
 [plugins]
 lodge-build = { id = "com.mindera.lodge.build", version = "1.0.0" }
