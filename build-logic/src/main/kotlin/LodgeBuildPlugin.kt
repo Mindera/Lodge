@@ -10,6 +10,9 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
 
+// Java 8 bytecode, so Lodge runs on older JVMs and Android versions.
+private val JAVA_TARGET = JavaVersion.VERSION_1_8
+
 /**
  * Default Lodge build convention, used when Lodge is built on its own.
  *
@@ -26,10 +29,10 @@ class LodgeBuildPlugin : Plugin<Project> {
             jvmToolchain(11)
             androidTarget {
                 publishLibraryVariants("release")
-                compilations.all { kotlinOptions.jvmTarget = "1.8" }
+                compilations.all { kotlinOptions.jvmTarget = JAVA_TARGET.toString() }
             }
             jvm {
-                compilations.all { kotlinOptions.jvmTarget = "1.8" }
+                compilations.all { kotlinOptions.jvmTarget = JAVA_TARGET.toString() }
             }
             // Tests run on Node.js only: browser tests need Chrome, and the console code they would cover is the same.
             js {
@@ -111,8 +114,8 @@ class LodgeBuildPlugin : Plugin<Project> {
                 minSdk = 16
             }
             compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_1_8
-                targetCompatibility = JavaVersion.VERSION_1_8
+                sourceCompatibility = JAVA_TARGET
+                targetCompatibility = JAVA_TARGET
             }
         }
         // Builds the XCFramework, uploads it to the GitHub release and generates Package.swift for the release tag.
