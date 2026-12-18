@@ -99,11 +99,11 @@ The module applies a single neutral build convention, `com.mindera.lodge.build`,
 The owning build decides which implementation provides that plugin:
 
 - **Standalone:** `settings.gradle.kts` includes `build-logic`, which ships the default implementation. Run `./gradlew build` here.
-- **Embedded:** a host build (for example as a Gradle subproject) supplies its own implementation through its `pluginManagement`. Lodge's `build-logic` is not included, so exactly one implementation is resolved. It must also declare the source set hierarchy, as `LodgeBuildPlugin` does.
+- **Embedded:** a host build (for example as a Gradle subproject) supplies its own implementation through its `pluginManagement`. Lodge's `build-logic` is not included, so exactly one implementation is resolved. It must also declare the source set hierarchy and, for Apple targets, the `oslog` cinterop, as `LodgeBuildPlugin` does. The plugin can have any id: map `lodge-build` to it in the host's `libs` catalog, without a version.
 
 ## Publishing
 ---
-1. Bump `LIBRARY_VERSION` in `gradle.properties`, because GitHub Packages rejects a version that already exists.
+1. Bump `LODGE_VERSION` in `gradle.properties`, because GitHub Packages rejects a version that already exists.
 2. Run the [Publish workflow](.github/workflows/publish.yml) from the Actions tab on `main`.
 
 The workflow publishes to GitHub Packages, creates the GitHub release, attaches the XCFramework, and tags a commit containing the generated `Package.swift`. Don't create the tag or the release by hand.
